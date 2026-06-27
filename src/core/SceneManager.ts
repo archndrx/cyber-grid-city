@@ -71,8 +71,50 @@ export class SceneManager {
         });
 
         window.addEventListener('click', () => {
-            if (this.vehicleSystem) {
-                this.vehicleSystem.calculateNewRoute();
+            if (this.vehicleSystem && this.gridSystem) {
+                this.vehicleSystem.calculateAllRoutes();
+
+                const placementState = this.gridSystem.getPlacementState();
+                const totalBuildings = placementState.size;
+
+                if (totalBuildings === 0) return;
+
+                const entries = Array.from(placementState.entries());
+                const lastEntry = entries[entries.length - 1];
+                const lastCoords = lastEntry[0].split(',');
+
+                const buildingX = parseInt(lastCoords[0]);
+                const buildingZ = parseInt(lastCoords[1]);
+
+                const expectedCouriers = 1 + Math.floor(totalBuildings / 3);
+                const currentCouriers = parseInt(document.getElementById('stat-couriers')?.innerText || '1');
+
+                if (expectedCouriers > currentCouriers) {
+                    const potentialPositions = [
+                        { x: buildingX + 1, z: buildingZ }, 
+                        { x: buildingX - 1, z: buildingZ }, 
+                        { x: buildingX, z: buildingZ + 1 }, 
+                        { x: buildingX, z: buildingZ - 1 }  
+                    ];
+
+                    let safeSpawn = potentialPositions.find(pos => {
+                        const key = `${pos.x},${pos.z}`;
+                        return !placementState.has(key) && Math.abs(pos.x) <= 15 && Math.abs(pos.z) <= 15;
+                    });
+
+                    const finalSpawnX = safeSpawn ? safeSpawn.x : buildingX;
+                    const finalSpawnZ = safeSpawn ? safeSpawn.z : buildingZ;
+
+                    const randomTargetX = Math.floor(Math.random() * 20) - 10;
+                    const randomTargetZ = Math.floor(Math.random() * 20) - 10;
+
+                    this.vehicleSystem.spawnVehicle(
+                        { x: finalSpawnX, z: finalSpawnZ },
+                        { x: randomTargetX, z: randomTargetZ }
+                    );
+
+                    console.log(`🏢 Kurir baru keluar dengan aman di sebelah gedung: [${finalSpawnX}, ${finalSpawnZ}]`);
+                }
             }
         });
     }
