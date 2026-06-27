@@ -12,6 +12,7 @@ export class GridSystem {
 
     private placementState: Map<string, { type: string; mesh: THREE.Mesh }> = new Map();
     private selectedBuildingType: string = 'building';
+    private isMouseDown: boolean = false;
 
     constructor(scene: THREE.Scene, camera: THREE.Camera) {
         this.scene = scene;
@@ -47,19 +48,36 @@ export class GridSystem {
     }
 
     private setupEvents() {
-        window.addEventListener('mousemove', this.onMouseMove.bind(this));
-        window.addEventListener('click', this.onMouseClick.bind(this));
+        window.addEventListener('mousemove', (e) => {
+            this.onMouseMove(e);
+
+            if (this.isMouseDown) {
+                this.onMouseClick();
+            }
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            if (e.button === 0 && !(e.target as HTMLElement).closest('#build-menu')) {
+                this.isMouseDown = true;
+                this.onMouseClick(); 
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            this.isMouseDown = false;
+        });
+
+        window.addEventListener('blur', () => {
+            this.isMouseDown = false;
+        });
 
         const buttons = document.querySelectorAll('.build-btn');
         buttons.forEach((btn) => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-
                 buttons.forEach(b => b.classList.remove('active'));
-
                 const target = e.currentTarget as HTMLButtonElement;
                 target.classList.add('active');
-
                 this.selectedBuildingType = target.getAttribute('data-type') || 'building';
 
                 if (this.selectedBuildingType === 'power') {
@@ -109,26 +127,28 @@ export class GridSystem {
         const z = this.previewMesh.position.z;
         const key = `${x},${z}`;
 
-        if (!this.placementState.has(key)) {
-            try {
-                const buildingModel = await AssetLoader.loadModel('/assets/building.glb');
+        if (this.placementState.has(key)) return;
 
-                buildingModel.position.set(x, 0, z);
+        this.placementState.set(key, { type: 'loading', mesh: null! });
 
-                this.scene.add(buildingModel);
+        try {
+            const buildingModel = await AssetLoader.loadModel('/assets/building.glb');
+            buildingModel.position.set(x, 0, z);
+            this.scene.add(buildingModel);
 
-                this.placementState.set(key, {
-                    type: this.selectedBuildingType,
-                    mesh: buildingModel as any
-                });
+            this.placementState.set(key, {
+                type: this.selectedBuildingType,
+                mesh: buildingModel as any
+            });
 
-                const statBuildingsElement = document.getElementById('stat-buildings');
-                if (statBuildingsElement) {
-                    statBuildingsElement.innerText = this.placementState.size.toString();
-                }
-            } catch (error) {
-                console.error("Gagal memuat model 3D gedung:", error);
+            const statBuildingsElement = document.getElementById('stat-buildings');
+            if (statBuildingsElement) {
+                statBuildingsElement.innerText = this.placementState.size.toString();
             }
+
+        } catch (error) {
+            console.error("Gagal memuat model 3D gedung:", error);
+            this.placementState.delete(key); 
         }
     }
 
