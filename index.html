@@ -1,13 +1,31 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>cyber-grid-city</title>
+    <title>Cyber-Grid City</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="stats-panel">
+      <h2>📊 CITY STATS</h2>
+      <div class="stat-item">Buildings: <span id="stat-buildings">0</span></div>
+      <div class="stat-item">Active Courier: <span id="stat-couriers">1</span></div>
+      <div class="stat-item">Efficiency: <span id="stat-efficiency">100%</span></div>
+    </div>
+
+    <div id="build-menu">
+      <button class="build-btn active" data-type="building">
+        <span class="icon">🏢</span> Logistics Hub
+      </button>
+      <button class="build-btn" data-type="power">
+        <span class="icon">⚡</span> Power Node
+      </button>
+      <button class="build-btn" data-type="recreational">
+        <span class="icon">🎡</span> Cyber Park
+      </button>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

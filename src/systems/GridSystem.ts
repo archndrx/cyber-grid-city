@@ -8,9 +8,10 @@ export class GridSystem {
     private mouse: THREE.Vector2;
 
     private previewMesh!: THREE.Mesh;
-    private planeHelper!: THREE.Mesh; 
+    private planeHelper!: THREE.Mesh;
 
     private placementState: Map<string, { type: string; mesh: THREE.Mesh }> = new Map();
+    private selectedBuildingType: string = 'building';
 
     constructor(scene: THREE.Scene, camera: THREE.Camera) {
         this.scene = scene;
@@ -25,15 +26,15 @@ export class GridSystem {
 
     private initIntersectionPlane() {
         const geometry = new THREE.PlaneGeometry(30, 30);
-        geometry.rotateX(-Math.PI / 2); 
+        geometry.rotateX(-Math.PI / 2);
 
-        const material = new THREE.MeshBasicMaterial({ visible: false }); 
+        const material = new THREE.MeshBasicMaterial({ visible: false });
         this.planeHelper = new THREE.Mesh(geometry, material);
         this.scene.add(this.planeHelper);
     }
 
     private initPreviewMesh() {
-        const geometry = new THREE.BoxGeometry(0.9, 0.9, 0.9); 
+        const geometry = new THREE.BoxGeometry(0.9, 0.9, 0.9);
         const material = new THREE.MeshBasicMaterial({
             color: 0x00ffcc,
             transparent: true,
@@ -48,6 +49,28 @@ export class GridSystem {
     private setupEvents() {
         window.addEventListener('mousemove', this.onMouseMove.bind(this));
         window.addEventListener('click', this.onMouseClick.bind(this));
+
+        const buttons = document.querySelectorAll('.build-btn');
+        buttons.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+
+                buttons.forEach(b => b.classList.remove('active'));
+
+                const target = e.currentTarget as HTMLButtonElement;
+                target.classList.add('active');
+
+                this.selectedBuildingType = target.getAttribute('data-type') || 'building';
+
+                if (this.selectedBuildingType === 'power') {
+                    (this.previewMesh.material as THREE.MeshBasicMaterial).color.setHex(0xffaa00);
+                } else if (this.selectedBuildingType === 'recreational') {
+                    (this.previewMesh.material as THREE.MeshBasicMaterial).color.setHex(0xa855f7);
+                } else {
+                    (this.previewMesh.material as THREE.MeshBasicMaterial).color.setHex(0x00ffcc);
+                }
+            });
+        });
     }
 
     private onMouseMove(event: MouseEvent) {
@@ -90,16 +113,19 @@ export class GridSystem {
             try {
                 const buildingModel = await AssetLoader.loadModel('/assets/building.glb');
 
-                buildingModel.position.set(x, 0, z); 
+                buildingModel.position.set(x, 0, z);
 
                 this.scene.add(buildingModel);
 
                 this.placementState.set(key, {
-                    type: 'building',
-                    mesh: buildingModel as any 
+                    type: this.selectedBuildingType,
+                    mesh: buildingModel as any
                 });
 
-                console.log(`Model 3D sukses dibangun di: [${x}, ${z}]`);
+                const statBuildingsElement = document.getElementById('stat-buildings');
+                if (statBuildingsElement) {
+                    statBuildingsElement.innerText = this.placementState.size.toString();
+                }
             } catch (error) {
                 console.error("Gagal memuat model 3D gedung:", error);
             }
